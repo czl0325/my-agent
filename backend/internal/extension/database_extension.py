@@ -1,3 +1,3 @@
-from flask_sqlalchemy import SQLAlchemy
+from pkg.database.database import SQLAlchemy
 
 db = SQLAlchemy()

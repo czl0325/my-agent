@@ -1,13 +1,14 @@
 import os
+import uuid
+from dataclasses import dataclass
 
 from flask import Response as FlaskResponse
-from flask import request
+from injector import inject
 from openai import OpenAI, OpenAIError
-from werkzeug.datastructures import MultiDict
+from internal.service.app_service import AppService
 
 from internal.schema.app_schema import CompletionReq
 from pkg.response import error_json, success_json, validation_error_json
-
 
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434/v1")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen3:8b")
@@ -20,9 +21,27 @@ client = OpenAI(
 )
 
 
+@inject
+@dataclass
 class AppHandler:
+    app_service: AppService
     def ping(self):
         return "pong"
+
+    def create_app(self):
+        app = self.app_service.create_app()
+        return success_json({"name": app.name})
+
+    def get_app(self, id: uuid.UUID):
+        app = self.app_service.get_app(id)
+        if app is None:
+            return error_json("应用不存在")
+        return success_json(app.to_dict())
+
+    def delete_app(self, id: uuid.UUID):
+        app = self.app_service.delete_app(id)
+        return success_json(app.to_dict())
+
 
     def completion(self) -> tuple[FlaskResponse, int]:
         """调用本地 Ollama 模型，并返回用户问题对应的回复。"""
