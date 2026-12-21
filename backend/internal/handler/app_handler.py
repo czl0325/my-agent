@@ -6,6 +6,10 @@ from flask import Response as FlaskResponse
 from injector import inject
 from openai import OpenAI, OpenAIError
 from internal.service.app_service import AppService
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_ollama import ChatOllama
+from langchain_core.output_parsers import StrOutputParser
+
 
 from internal.schema.app_schema import CompletionReq
 from pkg.response import error_json, success_json, validation_error_json
@@ -53,20 +57,16 @@ class AppHandler:
         query = form.query.data
 
         try:
-            completion = client.chat.completions.create(
-                model=OLLAMA_MODEL,
-                messages=[
-                    {
-                        "role": "system",
-                        "content": "你是一个聊天机器人，请根据用户输入回复对应的消息。",
-                    },
-                    {"role": "user", "content": query},
-                ],
-                temperature=0.7,
-            )
+            prompt = ChatPromptTemplate.from_messages([
+                ("system", "你是一个聊天机器人，请根据用户输入回复对应的消息。"),
+                ("human", "请回答：{query}")
+            ])
+            model = ChatOllama(base_url="http://localhost:11434", model="qwen3:8b", reasoning=False)
+            parser = StrOutputParser()
+            chain = prompt | model | parser
+            content = chain.invoke({"query": query})
         except OpenAIError:
             return error_json("模型调用失败")
-        content = completion.choices[0].message.content
         if not content:
             return error_json("模型未返回文本内容")
         return success_json({"content": content})
