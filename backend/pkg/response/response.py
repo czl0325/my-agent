@@ -20,12 +20,18 @@ def success_json(data: Any):
 def error_json(msg: str):
     return json(Response(code=HttpCode.FAIL, message=msg))
 
-def validation_error_json(errors: dict):
-    first_key = next(iter(errors))
-    if first_key is not None:
-        msg = errors.get(first_key)[0]
-    else:
-        msg = ""
+def validation_error_json(errors: dict | None = None):
+    """构造参数校验失败响应，兼容空的 errors 字典。
+
+    Args:
+        errors: 表单或请求参数校验错误，格式为 ``{字段名: [错误信息, ...]}``。
+
+    Returns:
+        Flask JSON 响应及 HTTP 状态码。
+    """
+    errors = errors or {}
+    first_messages = next(iter(errors.values()), [])
+    msg = first_messages[0] if first_messages else "参数校验失败"
     return json(Response(code=HttpCode.VALIDATION_ERROR, message=msg, data=errors))
 
 # 基础消息响应
