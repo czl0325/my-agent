@@ -1,5 +1,6 @@
 from flask import Flask
 from flask_migrate import Migrate
+from flask_cors import CORS
 
 from config import Config
 from internal.exception import CustomException
@@ -22,6 +23,7 @@ class Http(Flask):
         self.register_error_handler(Exception, self._register_error_handler)
         # 注册路由
         router.register_router(self)
+        CORS(self)
 
 
     def _register_error_handler(self, handler: Exception):
